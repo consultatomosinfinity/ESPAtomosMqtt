@@ -1,0 +1,24 @@
+# Arquivos compilados e temporarios
+*.o
+*.obj
+*.a
+*.lib
+*.exe
+*.out
+*.elf
+*.bin
+*.map
+
+# Artefatos da Arduino IDE
+build/
+.pio/
+.vscode/
+
+# Cache e arquivos temporarios
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+# Credenciais locais (nunca enviar para o GitHub)
+secrets.h
+**/secrets.h

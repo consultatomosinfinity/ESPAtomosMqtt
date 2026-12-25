@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="100%" height="auto">
+  <defs>
+    <style>
+      .bg { fill: #0d1117; }
+      .grid { stroke: #1b2430; stroke-width: 1; }
+      .card { fill: #161b22; stroke: #30363d; stroke-width: 1.5; rx: 12; }
+      .card-core { fill: #0c1f2e; stroke: #22d3ee; stroke-width: 2; rx: 16; }
+      .title { fill: #f0f6fc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-weight: 700; font-size: 16px; }
+      .core-title { fill: #e6faff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-weight: 800; font-size: 20px; }
+      .sub { fill: #8b949e; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 12px; }
+      .badge { fill: #22d3ee; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 600; }
+      .badge-sub { fill: #f59e0b; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 600; }
+      .wire { fill: none; stroke: #263445; stroke-width: 2.5; stroke-linecap: round; }
+      .flow-pub { fill: none; stroke: #22d3ee; stroke-width: 3; stroke-dasharray: 10 18; stroke-linecap: round; animation: dash 1.2s linear infinite; }
+      .flow-sub { fill: none; stroke: #f59e0b; stroke-width: 3; stroke-dasharray: 10 18; stroke-linecap: round; animation: dash-rev 1.2s linear infinite; }
+      .pulse { fill: #22d3ee; opacity: 0.25; transform-origin: 480px 220px; animation: pulse 2.4s ease-in-out infinite; }
+      .led { fill: #3fb950; animation: blink 1.8s infinite; }
+
+      @keyframes dash {
+        from { stroke-dashoffset: 28; }
+        to { stroke-dashoffset: 0; }
+      }
+      @keyframes dash-rev {
+        from { stroke-dashoffset: 0; }
+        to { stroke-dashoffset: 28; }
+      }
+      @keyframes pulse {
+        0%, 100% { transform: scale(1); opacity: 0.18; }
+        50% { transform: scale(1.08); opacity: 0.35; }
+      }
+      @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.25; }
+      }
+    </style>
+
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  
+  <rect class="bg" width="960" height="440" rx="14" />
+  <g class="grid" opacity="0.45">
+    <path d="M0 88 H960 M0 176 H960 M0 264 H960 M0 352 H960" />
+    <path d="M160 0 V440 M320 0 V440 M480 0 V440 M640 0 V440 M800 0 V440" />
+  </g>
+
+  
+  <text x="480" y="38" text-anchor="middle" class="title" style="font-size: 18px; letter-spacing: 0.5px;">
+    Fluxo MQTT em Tempo Real — PUBLISH &amp; SUBSCRIBE (Sem Loopback TCP)
+  </text>
+  <text x="480" y="58" text-anchor="middle" class="sub">
+    TCP :1883 • WebSocket :9001/mqtt • Painel Web :80 • Zero alocação dinâmica em src/
+  </text>
+
+  
+  <path class="wire" d="M 245 140 C 310 140, 315 190, 365 190" />
+  <path class="wire" d="M 245 310 C 310 310, 315 250, 365 250" />
+  <path class="wire" d="M 595 190 C 645 190, 650 140, 715 140" />
+  <path class="wire" d="M 595 250 C 645 250, 650 310, 715 310" />
+
+  
+  <path class="flow-pub" filter="url(#glow)" d="M 245 140 C 310 140, 315 190, 365 190" />
+  <path class="flow-sub" filter="url(#glow)" d="M 245 310 C 310 310, 315 250, 365 250" />
+  <path class="flow-sub" filter="url(#glow)" d="M 595 190 C 645 190, 650 140, 715 140" />
+  <path class="flow-pub" filter="url(#glow)" d="M 595 250 C 645 250, 650 310, 715 310" />
+
+  
+  <rect x="262" y="114" width="76" height="20" rx="6" fill="#0d1117" stroke="#22d3ee" stroke-width="1" />
+  <text x="300" y="128" text-anchor="middle" class="badge">PUBLISH</text>
+
+  <rect x="256" y="318" width="88" height="20" rx="6" fill="#0d1117" stroke="#f59e0b" stroke-width="1" />
+  <text x="300" y="332" text-anchor="middle" class="badge-sub">SUBSCRIBE</text>
+
+  <rect x="616" y="114" width="88" height="20" rx="6" fill="#0d1117" stroke="#f59e0b" stroke-width="1" />
+  <text x="660" y="128" text-anchor="middle" class="badge-sub">SUBSCRIBE</text>
+
+  <rect x="622" y="318" width="76" height="20" rx="6" fill="#0d1117" stroke="#22d3ee" stroke-width="1" />
+  <text x="660" y="332" text-anchor="middle" class="badge">PUBLISH</text>
+
+  
+  <rect class="pulse" x="360" y="125" width="240" height="190" rx="20" />
+
+  
+  <g>
+    <rect class="card-core" x="365" y="130" width="230" height="180" />
+    <circle class="led" cx="390" cy="154" r="5" />
+    <text x="404" y="159" class="sub" style="fill: #3fb950; font-weight: 600;">ONLINE</text>
+    <text x="480" y="190" text-anchor="middle" class="core-title">ESPAtomosMqtt</text>
+    <text x="480" y="210" text-anchor="middle" class="sub">MqttRouter (8 slots / 32 subs)</text>
+
+    <line x1="395" y1="226" x2="565" y2="226" stroke="#1f3a4d" stroke-width="1" />
+
+    <text x="480" y="248" text-anchor="middle" class="badge">TCP :1883  •  WS :9001/mqtt</text>
+    <text x="480" y="268" text-anchor="middle" class="sub">Painel Web :80  •  mDNS .local</text>
+    <text x="480" y="288" text-anchor="middle" class="sub">Preferences (NVS) + Auth + LWT</text>
+  </g>
+
+  
+  <g>
+    <rect class="card" x="45" y="98" width="200" height="84" />
+    <circle class="led" cx="65" cy="120" r="4" />
+    <text x="78" y="124" class="title" style="font-size: 14px;">ESP32 Sensor</text>
+    <text x="65" y="146" class="sub">TCP :1883 (PubSubClient)</text>
+    <text x="65" y="166" class="badge">casa/quarto/temp → 24.5°C</text>
+  </g>
+
+  
+  <g>
+    <rect class="card" x="45" y="268" width="200" height="84" />
+    <circle class="led" cx="65" cy="290" r="4" />
+    <text x="78" y="294" class="title" style="font-size: 14px;">Dashboard Web</text>
+    <text x="65" y="316" class="sub">WebSocket :9001/mqtt</text>
+    <text x="65" y="336" class="badge-sub">sub: casa/#</text>
+  </g>
+
+  
+  <g>
+    <rect class="card" x="715" y="98" width="200" height="84" />
+    <circle class="led" cx="735" cy="120" r="4" />
+    <text x="748" y="124" class="title" style="font-size: 14px;">ESP8266 Relé</text>
+    <text x="735" y="146" class="sub">TCP :1883 (QoS 0)</text>
+    <text x="735" y="166" class="badge-sub">sub: casa/sala/rele/#</text>
+  </g>
+
+  
+  <g>
+    <rect class="card" x="715" y="268" width="200" height="84" />
+    <circle class="led" cx="735" cy="290" r="4" />
+    <text x="748" y="294" class="title" style="font-size: 14px;">MQTTX / Node.js</text>
+    <text x="735" y="316" class="sub">TCP :1883 (Cliente)</text>
+    <text x="735" y="336" class="badge">casa/sala/cabine/state</text>
+  </g>
+
+  
+  <g transform="translate(275, 405)">
+    <line x1="0" y1="0" x2="28" y2="0" class="flow-pub" />
+    <text x="36" y="4" class="sub">PUBLISH (dispositivo → broker)</text>
+
+    <line x1="230" y1="0" x2="258" y2="0" class="flow-sub" />
+    <text x="266" y="4" class="sub">SUBSCRIBE (broker → inscritos)</text>
+  </g>
+</svg>

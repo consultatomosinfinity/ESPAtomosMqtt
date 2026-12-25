@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ESPAtomosMqtt - Web Tester</title>
+  <style>
+    :root { color-scheme: dark; --bg:#11151c; --panel:#1a2029; --line:#303946; --text:#edf2f7; --muted:#9ba7b6; --accent:#56b4f5; --danger:#ff6b6b; --ok:#69db7c; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 system-ui,sans-serif; }
+    main { max-width:1100px; margin:0 auto; padding:24px; }
+    h1 { margin:0 0 18px; font-size:22px; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:14px; }
+    .panel h2 { margin:0 0 12px; font-size:16px; }
+    label { display:block; color:var(--muted); margin-bottom:8px; }
+    input[type=text], input[type=password], input:not([type]) { width:100%; }
+    input { background:#11161d; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px 10px; }
+    select { background:#11161d; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px 10px; }
+    input[type=checkbox] { width:auto; accent-color:var(--accent); }
+    button { background:#293449; color:var(--text); border:1px solid #40506d; border-radius:6px; padding:8px 11px; cursor:pointer; }
+    button:hover { background:#344763; }
+    button.primary { background:#236aa7; border-color:#3588c9; }
+    button.danger { background:#743b43; border-color:#9a515d; }
+    button.secondary { background:#26303b; }
+    .buttons { display:flex; flex-wrap:wrap; gap:8px; }
+    .row { display:grid; grid-template-columns:1fr auto; gap:8px; }
+    details summary { cursor:pointer; color:var(--accent); margin-bottom:10px; }
+    #log { height:360px; overflow:auto; background:#0d1117; border:1px solid var(--line); border-radius:8px; padding:10px; font:12px/1.55 monospace; }
+    .log-line { border-bottom:1px solid #202630; padding:3px 0; white-space:pre-wrap; }
+    .badge { display:inline-block; min-width:44px; margin-right:8px; border-radius:4px; padding:1px 5px; text-align:center; color:#fff; font-weight:700; }
+    .CONN { background:#2f80ed; } .ERR { background:#c92a2a; } .SUB { background:#6741d9; } .PUB { background:#087f5b; } .RX { background:#555f6d; }
+    .retained { color:#ffd43b; font-weight:700; }
+    #subscriptions { list-style:none; padding:0; margin:10px 0 0; }
+    #subscriptions li { display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid var(--line); padding:7px 0; }
+    #subscriptions button { padding:3px 7px; }
+    .broker-note { color:#9ba7b6; font-size:12px; margin:8px 0 0; }
+    @media (max-width:760px) { .grid { grid-template-columns:1fr; } main { padding:14px; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>ESPAtomosMqtt - Cliente de testes WebSocket</h1>
+
+  <section class="panel">
+    <h2>Conexão</h2>
+    <div class="grid">
+      <label>Broker URL<input id="brokerUrl" type="text" value="ws://192.168.15.4:9001/mqtt"></label>
+      <label>Client ID<input id="clientId" type="text"></label>
+      <label>Usuário (opcional)<input id="username" type="text" autocomplete="username"></label>
+      <label>Senha (opcional)<input id="password" type="password" autocomplete="current-password"></label>
+    </div>
+    <details open>
+      <summary>Last Will (LWT)</summary>
+      <label><input id="willEnabled" type="checkbox"> Ativar Will</label>
+      <div class="grid">
+        <label>Will Topic<input id="willTopic" type="text" value="casa/sala/cabine/status"></label>
+        <label>Will Payload<input id="willPayload" type="text" value="offline"></label>
+        <label>Will QoS
+          <select id="willQoS">
+            <option value="0" selected>0</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+          </select>
+        </label>
+      </div>
+      <label><input id="willRetain" type="checkbox"> Will Retain</label>
+      <p class="broker-note">Nota: o broker ESPAtomosMqtt atual suporta apenas QoS 0 (SUBACK concede 0 e PUBLISH QoS &gt; 0 encerra a conexão).</p>
+    </details>
+    <div class="buttons" style="margin-top:12px">
+      <button id="connectBtn" class="primary">Conectar</button>
+      <button id="disconnectBtn">Desconectar (limpo)</button>
+      <button id="dropBtn" class="danger">Queda abrupta (simular LWT)</button>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Subscribe</h2>
+      <label>Filtro<input id="subscribeFilter" type="text" value="casa/sala/cabine/#"></label>
+      <label>QoS
+        <select id="subscribeQoS">
+          <option value="0" selected>0 (At most once)</option>
+          <option value="1">1 (At least once)</option>
+          <option value="2">2 (Exactly once)</option>
+        </select>
+      </label>
+      <p class="broker-note">Nota: o broker ESPAtomosMqtt atual suporta apenas QoS 0 (SUBACK concede 0 e PUBLISH QoS &gt; 0 encerra a conexão).</p>
+      <button id="subscribeBtn" class="primary">Assinar</button>
+      <ul id="subscriptions"></ul>
+    </section>
+    <section class="panel">
+      <h2>Publish</h2>
+      <label>Tópico<input id="publishTopic" type="text" value="casa/sala/cabine/state"></label>
+      <label>Payload<input id="publishPayload" type="text" value='{"online":true}'></label>
+      <label>QoS
+        <select id="publishQoS">
+          <option value="0" selected>0</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+        </select>
+      </label>
+      <p class="broker-note">Nota: o broker ESPAtomosMqtt atual suporta apenas QoS 0 (SUBACK concede 0 e PUBLISH QoS &gt; 0 encerra a conexão).</p>
+      <label><input id="publishRetain" type="checkbox"> Retain</label>
+      <div class="buttons">
+        <button id="publishBtn" class="primary">Publicar</button>
+        <button id="clearRetainedBtn" class="secondary">Limpar Retained</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2>Log em tempo real</h2>
+      <button id="clearLogBtn" class="secondary">Limpar log</button>
+    </div>
+    <div id="log" aria-live="polite"></div>
+  </section>
+</main>
+
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<script>
+  let client = null;
+  const subscribed = new Set();
+
+  function randomId() {
+    return 'atomos-tester-' + Math.random().toString(16).slice(2, 6).padEnd(4, '0');
+  }
+
+  document.getElementById('clientId').value = randomId();
+
+  function timeStamp() {
+    return new Date().toLocaleTimeString('pt-BR', {hour12:false});
+  }
+
+  function escapeHtml(value) {
+    const div = document.createElement('div');
+    div.textContent = value;
+    return div.innerHTML;
+  }
+
+  function log(type, message, retained) {
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    const retainedText = retained ? ' <span class="retained">[RETAINED]</span>' : '';
+    line.innerHTML = '[' + escapeHtml(timeStamp()) + '] <span class="badge ' + type + '">' + type + '</span>' + retainedText + ' ' + escapeHtml(message);
+    const logArea = document.getElementById('log');
+    logArea.appendChild(line);
+    logArea.scrollTop = logArea.scrollHeight;
+  }
+
+  function connected() {
+    return client && client.connected;
+  }
+
+  function connect() {
+    if (connected()) {
+      log('ERR', 'Já conectado.');
+      return;
+    }
+    const url = document.getElementById('brokerUrl').value.trim();
+    const options = {
+      clientId: document.getElementById('clientId').value.trim() || randomId(),
+      protocolVersion: 4,
+      clean: true,
+      reconnectPeriod: 0
+    };
+    const user = document.getElementById('username').value;
+    const pass = document.getElementById('password').value;
+    if (user) options.username = user;
+    if (pass) options.password = pass;
+    if (document.getElementById('willEnabled').checked) {
+      options.will = {
+        topic: document.getElementById('willTopic').value,
+        payload: document.getElementById('willPayload').value,
+        qos: Number(document.getElementById('willQoS').value),
+        retain: document.getElementById('willRetain').checked
+      };
+    }
+
+    log('CONN', 'Conectando a ' + url);
+    client = mqtt.connect(url, options);
+
+    client.on('connect', packet => {
+      log('CONN', 'Conectado (Client ID: ' + options.clientId + ')');
+    });
+    client.on('message', (topic, payload, packet) => {
+      log('RX', topic + ' <- ' + payload.toString(), !!(packet && packet.retain));
+    });
+    client.on('error', err => log('ERR', err && err.message ? err.message : String(err)));
+    client.on('close', () => log('CONN', 'Conexão encerrada'));
+    client.on('offline', () => log('CONN', 'Cliente offline'));
+  }
+
+  function disconnectClean() {
+    if (!client) return;
+    client.end(false, {}, () => log('CONN', 'Desconectado limpo'));
+  }
+
+  function disconnectAbrupt() {
+    if (!client) return;
+    log('CONN', 'Fechando socket sem DISCONNECT');
+    if (client.stream && typeof client.stream.destroy === 'function') client.stream.destroy();
+    else client.end(true, {}, () => {});
+  }
+
+  function renderSubscriptions() {
+    const list = document.getElementById('subscriptions');
+    list.innerHTML = '';
+    subscribed.forEach(topic => {
+      const li = document.createElement('li');
+      const text = document.createElement('span');
+      text.textContent = topic;
+      const remove = document.createElement('button');
+      remove.textContent = 'Remover';
+      remove.onclick = () => unsubscribe(topic);
+      li.appendChild(text);
+      li.appendChild(remove);
+      list.appendChild(li);
+    });
+  }
+
+  function subscribe() {
+    if (!connected()) { log('ERR', 'Não conectado'); return; }
+    const filter = document.getElementById('subscribeFilter').value.trim();
+    const requestedQoS = Number(document.getElementById('subscribeQoS').value);
+    if (!filter) return;
+    client.subscribe(filter, {qos:requestedQoS}, (err, granted) => {
+      if (err) { log('ERR', 'Falha ao assinar ' + filter + ': ' + err.message); return; }
+      subscribed.add(filter);
+      renderSubscriptions();
+      let grantedQoS = requestedQoS;
+      if (granted && granted.length) {
+        const first = granted[0];
+        grantedQoS = typeof first === 'object' ? Number(first.qos) : Number(first);
+      }
+      log('SUB', 'Assinado: ' + filter + ' (QoS pedido: ' + requestedQoS + ' | concedido: ' + grantedQoS + ')');
+    });
+  }
+
+  function unsubscribe(filter) {
+    if (!connected()) { log('ERR', 'Não conectado'); return; }
+    client.unsubscribe(filter, err => {
+      if (err) { log('ERR', 'Falha ao remover ' + filter + ': ' + err.message); return; }
+      subscribed.delete(filter);
+      renderSubscriptions();
+      log('SUB', 'Removida assinatura: ' + filter);
+    });
+  }
+
+  function publish(payload, retain) {
+    if (!connected()) { log('ERR', 'Não conectado'); return; }
+    const topic = document.getElementById('publishTopic').value.trim();
+    const qos = Number(document.getElementById('publishQoS').value);
+    if (!topic) { log('ERR', 'Tópico vazio'); return; }
+    client.publish(topic, payload, {qos:qos, retain:retain}, err => {
+      if (err) { log('ERR', 'Falha ao publicar: ' + err.message); return; }
+      log('PUB', '[QoS ' + qos + '] ' + topic + ' <- ' + JSON.stringify(payload) + (retain ? ' (retain)' : ''));
+    });
+  }
+
+  document.getElementById('connectBtn').onclick = connect;
+  document.getElementById('disconnectBtn').onclick = disconnectClean;
+  document.getElementById('dropBtn').onclick = disconnectAbrupt;
+  document.getElementById('subscribeBtn').onclick = subscribe;
+  document.getElementById('publishBtn').onclick = () => publish(
+    document.getElementById('publishPayload').value,
+    document.getElementById('publishRetain').checked
+  );
+  document.getElementById('clearRetainedBtn').onclick = () => publish('', true);
+  document.getElementById('clearLogBtn').onclick = () => document.getElementById('log').innerHTML = '';
+</script>
+</body>
+</html>
